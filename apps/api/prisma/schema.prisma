@@ -1,0 +1,82 @@
+generator client {
+    provider = "prisma-client"
+    output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+enum CheckStatus {
+    UP
+    DOWN
+    DEGRADED
+}
+
+enum IncidentStatus {
+    OPEN
+    RESOLVED
+}
+
+model User {
+    id           String   @id @default(uuid()) @db.Uuid
+    email        String   @unique
+    passwordHash String
+    createdAt    DateTime @default(now())
+    updatedAt    DateTime @updatedAt
+
+    monitors Monitor[]
+}
+
+model Monitor {
+    id                 String  @id @default(uuid()) @db.Uuid
+    name               String
+    url                String
+    intervalSeconds    Int     @default(300)
+    timeoutMs          Int     @default(10000)
+    expectedStatusCode Int     @default(200)
+    latencyThresholdMs Int     @default(3000)
+    isActive           Boolean @default(true)
+
+    userId String @db.Uuid
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    checkResults CheckResult[]
+    incidents    Incident[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([userId])
+}
+
+model CheckResult {
+    id        String  @id @default(uuid()) @db.Uuid
+    monitorId String  @db.Uuid
+    monitor   Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+    status         CheckStatus
+    statusCode     Int?
+    responseTimeMs Int?
+    errorMessage   String?
+    checkedAt      DateTime    @default(now())
+
+    @@index([monitorId, checkedAt])
+}
+
+model Incident {
+    id        String  @id @default(uuid()) @db.Uuid
+    monitorId String  @db.Uuid
+    monitor   Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+    status      IncidentStatus @default(OPEN)
+    title       String
+    description String?
+    startedAt   DateTime       @default(now())
+    resolvedAt  DateTime?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([monitorId, status])
+}

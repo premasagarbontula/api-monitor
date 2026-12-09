@@ -1,0 +1,37 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: apiwatch-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: apiwatch
+      POSTGRES_PASSWORD: apiwatch_dev_password
+      POSTGRES_DB: apiwatch
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apiwatch -d apiwatch"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: apiwatch-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
